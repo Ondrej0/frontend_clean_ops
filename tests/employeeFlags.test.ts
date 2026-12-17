@@ -2,7 +2,7 @@ import { getShifts } from "../src/lib/shifts.ts";
 import { getSchedulesBySites } from "../src/lib/schedules.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addSiteNote, getEmployeeFlags, getSiteNotes, overlapReportMessage, reportScheduleOverlaps, resolveEmployeeFlag } from "../src/lib/employeeFlags.ts";
+import { addSiteEntry, getEmployeeFlags, getSiteEntries, overlapReportMessage, reportScheduleOverlaps, resolveEmployeeFlag } from "../src/lib/employeeFlags.ts";
 import { getSession, signIn, signOut } from "../src/lib/session.ts";
 import { config } from "../src/config/config.ts";
 
@@ -17,9 +17,12 @@ test("site and shift notes use the right resource, sending only the trimmed mess
         assert.deepEqual(JSON.parse(String(init.body)), { message: "More soap" });
         return Response.json({ type: "SITE_NOTE", status: "OPEN" }, { status: 201 });
     });
-    await addSiteNote({ siteId: "site/1" }, " More soap ");
-    await addSiteNote({ shiftId: "shift/1" }, "More soap");
-    assert.deepEqual(paths, ["/api/sites/site%2F1/notes", "/api/shifts/shift%2F1/notes"]);
+    await addSiteEntry({ siteId: "site/1" }, " More soap ", "note");
+    await addSiteEntry({ shiftId: "shift/1" }, "More soap", "note");
+    await addSiteEntry({ siteId: "site/1" }, "More soap", "issue");
+    await addSiteEntry({ shiftId: "shift/1" }, "More soap", "issue");
+    assert.deepEqual(paths, ["/api/sites/site%2F1/notes", "/api/shifts/shift%2F1/notes",
+        "/api/sites/site%2F1/issues", "/api/shifts/shift%2F1/issues"]);
 });
 
 test("site history fetches active and resolved notes together and surfaces access failures", async (context) => {
@@ -28,9 +31,9 @@ test("site history fetches active and resolved notes together and surfaces acces
         assert.ok(input.endsWith("/api/sites/office/notes"));
         return Response.json(notes);
     });
-    assert.deepEqual(await getSiteNotes("office"), notes);
+    assert.deepEqual(await getSiteEntries("office", "note"), notes);
     mock.mock.mockImplementation(async () => new Response(null, { status: 403 }));
-    await assert.rejects(getSiteNotes("office"), /permission/);
+    await assert.rejects(getSiteEntries("office", "note"), /permission/);
 });
 
 test("reporting sends only the displayed dates with session credentials and CSRF protection", async (context) => {

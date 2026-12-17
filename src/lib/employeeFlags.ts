@@ -6,7 +6,7 @@ export interface EmployeeFlag {
     id: string;
     employeeId: string;
     employeeName: string;
-    type: "SCHEDULE_OVERLAP" | "ATTENDANCE_EXCEPTION" | "SITE_NOTE";
+    type: "SCHEDULE_OVERLAP" | "ATTENDANCE_EXCEPTION" | "SITE_NOTE" | "SITE_ISSUE";
     siteId: string | null;
     siteName: string | null;
     resolvedByName: string | null;
@@ -20,22 +20,23 @@ export interface EmployeeFlag {
 }
 export interface OverlapReportResult { detected: number; created: number; alreadyReported: number }
 
+export type SiteEntryKind = "note" | "issue";
 export type NoteTarget = { siteId: string } | { shiftId: string };
 
-export async function addSiteNote(target: NoteTarget, message: string): Promise<EmployeeFlag> {
+export async function addSiteEntry(target: NoteTarget, message: string, kind: SiteEntryKind): Promise<EmployeeFlag> {
     const resource = "shiftId" in target
         ? `shifts/${encodeURIComponent(target.shiftId)}`
         : `sites/${encodeURIComponent(target.siteId)}`;
-    const response = await sessionRequest(`/api/${resource}/notes`, {
+    const response = await sessionRequest(`/api/${resource}/${kind}s`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: message.trim() }),
-    }, "We couldn't save your note. Please try again.");
+    }, `We couldn't save your ${kind}. Please try again.`);
     return response.json();
 }
 
-export async function getSiteNotes(siteId: string, signal?: AbortSignal): Promise<EmployeeFlag[]> {
-    const response = await sessionRequest(`/api/sites/${encodeURIComponent(siteId)}/notes`, { signal },
-        "We couldn't load the notes for this site.");
+export async function getSiteEntries(siteId: string, kind: SiteEntryKind, signal?: AbortSignal): Promise<EmployeeFlag[]> {
+    const response = await sessionRequest(`/api/sites/${encodeURIComponent(siteId)}/${kind}s`, { signal },
+        `We couldn't load the ${kind}s for this site.`);
     return response.json();
 }
 

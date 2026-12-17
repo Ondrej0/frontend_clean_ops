@@ -1,4 +1,5 @@
-import { ArrowRight, Building2, Clock3, HandHeart, LogOut, NotebookPen, ScanLine, Undo2 } from "lucide-react";
+import type { SiteEntryKind } from "@/lib/employeeFlags";
+import { ArrowRight, Building2, Clock3, HandHeart, LogOut, NotebookPen, TriangleAlert, ScanLine, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { canRecordAttendance, type AttendanceAction } from "@/lib/attendance";
 import { attendanceVariance, canOfferShift, clockingInformation, formatShiftDateTime, formatShiftTime, londonDate, type Shift, type ShiftStatus } from "@/lib/shifts";
@@ -11,12 +12,12 @@ const statuses: Record<ShiftStatus, { label: string; className: string }> = {
     SCHEDULED: { label: "Scheduled", className: "bg-slate-50 text-slate-700" },
 };
 
-export function ShiftCard({ shift, now, onClock, onOffer, onAddNote }: {
+export function ShiftCard({ shift, now, onClock, onOffer, onAddEntry }: {
     shift: Shift;
     now: number;
     onClock: (action: AttendanceAction) => void;
     onOffer?: (shift: Shift, action: "offer" | "withdraw") => void;
-    onAddNote: (shift: Shift) => void;
+    onAddEntry: (shift: Shift, kind: SiteEntryKind) => void;
 }) {
     const status = statuses[shift.status];
     const overnight = londonDate(shift.scheduledStart) !== londonDate(shift.scheduledEnd);
@@ -57,9 +58,14 @@ export function ShiftCard({ shift, now, onClock, onOffer, onAddNote }: {
                 </div>
             )}
             {shift.status === "COMPLETED" && (
-                <button type="button" onClick={() => onAddNote(shift)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
-                    <NotebookPen className="size-4" aria-hidden="true" />Add note
-                </button>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    <button type="button" onClick={() => onAddEntry(shift, "note")} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
+                        <NotebookPen className="size-4" aria-hidden="true" />Add note
+                    </button>
+                    <button type="button" onClick={() => onAddEntry(shift, "issue")} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600">
+                        <TriangleAlert className="size-4" aria-hidden="true" />Report issue
+                    </button>
+                </div>
             )}
             {actions.map((action) => (
                 <button key={action} type="button" onClick={() => onClock(action)} className="group mt-4 flex min-h-14 w-full items-center gap-3 rounded-xl bg-emerald-600 px-4 py-3 text-left text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:bg-emerald-800">

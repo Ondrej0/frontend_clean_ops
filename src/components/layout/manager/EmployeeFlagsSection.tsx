@@ -60,7 +60,7 @@ export function EmployeeFlagsSection({ employeeId, siteId, range }: { employeeId
 
     return <section aria-labelledby="employee-flags-heading" className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
-            <div><h2 id="employee-flags-heading" className="flex items-center gap-2 text-lg font-semibold text-slate-950"><Flag className="size-5 text-red-600" aria-hidden="true" />Employee Flags</h2><p className="mt-1 text-sm text-slate-500">Review site notes, schedule overlaps and attendance exceptions.</p></div>
+            <div><h2 id="employee-flags-heading" className="flex items-center gap-2 text-lg font-semibold text-slate-950"><Flag className="size-5 text-red-600" aria-hidden="true" />Employee Flags</h2><p className="mt-1 text-sm text-slate-500">Review site issues, notes, schedule overlaps and attendance exceptions.</p></div>
             <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium">Status
                     <select className="rounded-lg border border-slate-200 bg-white px-3 py-2" value={status} disabled={!!resolving} onChange={(event) => { setStatus(event.target.value as EmployeeFlagStatus | ""); setNotice(""); setActionError(""); }}>

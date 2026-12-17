@@ -37,8 +37,10 @@ function AppPages({ user }: { user: SessionUser }) {
                         <Route path="/cleaner/my-work" element={<MyWork />} />
                         <Route path="/cleaner/my-sites" element={<CleanerSites />} />
                         <Route path="/cleaner/my-sites/:siteId" element={<CleanerSiteDetails />} />
-                        <Route path="/cleaner/my-sites/:siteId/notes" element={<SiteNotes role={user.role} />} />
-                        <Route path="/manager/sites/:siteId/notes" element={<SiteNotes role={user.role} />} />
+                        <Route path="/cleaner/my-sites/:siteId/notes" element={<SiteNotes kind="note" role={user.role} />} />
+                        <Route path="/cleaner/my-sites/:siteId/issues" element={<SiteNotes kind="issue" role={user.role} />} />
+                        <Route path="/manager/sites/:siteId/notes" element={<SiteNotes kind="note" role={user.role} />} />
+                        <Route path="/manager/sites/:siteId/issues" element={<SiteNotes kind="issue" role={user.role} />} />
                         <Route
                             path="/manager/dashboard"
                             element={<ManagerDashboard />}
