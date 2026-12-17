@@ -22,6 +22,7 @@ import {CleanerSiteDetails} from "@/pages/cleaner/siteDetails.tsx";
 import {MySchedule} from "@/pages/cleaner/schedule.tsx";
 import {CleanerProfile} from "@/pages/cleaner/profile.tsx";
 import { Opportunities } from "@/pages/cleaner/opportunities.tsx";
+import { SiteNotes } from "@/pages/siteNotes";
 
 function AppPages({ user }: { user: SessionUser }) {
     const location = useLocation();
@@ -36,6 +37,8 @@ function AppPages({ user }: { user: SessionUser }) {
                         <Route path="/cleaner/my-work" element={<MyWork />} />
                         <Route path="/cleaner/my-sites" element={<CleanerSites />} />
                         <Route path="/cleaner/my-sites/:siteId" element={<CleanerSiteDetails />} />
+                        <Route path="/cleaner/my-sites/:siteId/notes" element={<SiteNotes role={user.role} />} />
+                        <Route path="/manager/sites/:siteId/notes" element={<SiteNotes role={user.role} />} />
                         <Route
                             path="/manager/dashboard"
                             element={<ManagerDashboard />}

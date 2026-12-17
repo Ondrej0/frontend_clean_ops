@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, CheckCircle2, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { AddNoteDialog } from "@/components/layout/AddNoteDialog";
 import { ShiftCard } from "@/components/layout/cleaner/myWork/ShiftCard";
 import { AttendanceScanner } from "@/components/layout/cleaner/myWork/AttendanceScanner";
 import type { AttendanceAction } from "@/lib/attendance";
@@ -15,6 +16,7 @@ export function MyWork() {
     const [scanner, setScanner] = useState<{ shift: Shift; action: AttendanceAction } | null>(null);
     const [offering, setOffering] = useState<string | null>(null);
     const [notice, setNotice] = useState("");
+    const [noteShift, setNoteShift] = useState<Shift | null>(null);
 
     function closeScanner() {
         setScanner(null);
@@ -133,7 +135,12 @@ export function MyWork() {
                                                     {day.date === today && <Badge className="bg-blue-600 text-white">Today</Badge>}
                                                 </div>
                                                 {day.shifts.length === 0 ? <p className="text-sm text-slate-500">No shifts</p> : (
-                                                    <div className="grid gap-4 lg:grid-cols-2">{day.shifts.map((shift) => <ShiftCard key={shift.id} shift={shift} now={now} onClock={(action) => { setNotice(""); setScanner({ shift, action }); }} onOffer={offering ? undefined : (offeredShift, action) => void changeOffer(offeredShift, action)} />)}</div>
+                                                    <div className="grid gap-4 lg:grid-cols-2">{day.shifts.map((shift) => (
+                                                        <ShiftCard key={shift.id} shift={shift} now={now}
+                                                            onAddNote={setNoteShift}
+                                                            onClock={(action) => { setNotice(""); setScanner({ shift, action }); }}
+                                                            onOffer={offering ? undefined : (offeredShift, action) => void changeOffer(offeredShift, action)} />
+                                                    ))}</div>
                                                 )}
                                             </section>
                                         ))}
@@ -144,6 +151,12 @@ export function MyWork() {
                     </>
                 )}
             </div>
+            {noteShift && <AddNoteDialog siteName={noteShift.site.name} shift={noteShift}
+                onClose={() => setNoteShift(null)}
+                onSaved={() => {
+                    setNotice(`Note added to ${noteShift.site.name} and flagged for managers.`);
+                    setNoteShift(null);
+                }} />}
             {scanner && <AttendanceScanner
                 shift={(!error && data?.shifts.find((shift) => shift.id === scanner.shift.id)) || { ...scanner.shift, canClockIn: false, canClockOut: false }}
                 action={scanner.action}

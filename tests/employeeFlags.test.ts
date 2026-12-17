@@ -2,9 +2,36 @@ import { getShifts } from "../src/lib/shifts.ts";
 import { getSchedulesBySites } from "../src/lib/schedules.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getEmployeeFlags, overlapReportMessage, reportScheduleOverlaps, resolveEmployeeFlag } from "../src/lib/employeeFlags.ts";
+import { addSiteNote, getEmployeeFlags, getSiteNotes, overlapReportMessage, reportScheduleOverlaps, resolveEmployeeFlag } from "../src/lib/employeeFlags.ts";
 import { getSession, signIn, signOut } from "../src/lib/session.ts";
 import { config } from "../src/config/config.ts";
+
+test("site and shift notes use the right resource, sending only the trimmed message with CSRF", async (context) => {
+    const paths: string[] = [];
+    context.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+        assert.equal(init.credentials, "include");
+        if (input.endsWith("/csrf")) return Response.json({ token: "note-token" });
+        paths.push(new URL(input).pathname);
+        assert.equal(init.method, "POST");
+        assert.equal(new Headers(init.headers).get("X-CSRF-TOKEN"), "note-token");
+        assert.deepEqual(JSON.parse(String(init.body)), { message: "More soap" });
+        return Response.json({ type: "SITE_NOTE", status: "OPEN" }, { status: 201 });
+    });
+    await addSiteNote({ siteId: "site/1" }, " More soap ");
+    await addSiteNote({ shiftId: "shift/1" }, "More soap");
+    assert.deepEqual(paths, ["/api/sites/site%2F1/notes", "/api/shifts/shift%2F1/notes"]);
+});
+
+test("site history fetches active and resolved notes together and surfaces access failures", async (context) => {
+    const notes = [{ status: "OPEN" }, { status: "RESOLVED" }];
+    const mock = context.mock.method(globalThis, "fetch", async (input: string) => {
+        assert.ok(input.endsWith("/api/sites/office/notes"));
+        return Response.json(notes);
+    });
+    assert.deepEqual(await getSiteNotes("office"), notes);
+    mock.mock.mockImplementation(async () => new Response(null, { status: 403 }));
+    await assert.rejects(getSiteNotes("office"), /permission/);
+});
 
 test("reporting sends only the displayed dates with session credentials and CSRF protection", async (context) => {
     const calls: string[] = [];

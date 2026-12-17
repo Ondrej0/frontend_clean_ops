@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Building2, LoaderCircle, Mail, MapPin, Phone, PoundSterling, RefreshCw, User } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { PageBackLink } from "@/components/layout/PageBackLink";
+import { SiteNotesLink } from "@/components/layout/SiteNotesLink";
 import { getSite, type SiteDetails } from "@/lib/sites";
 
 export function CleanerSiteDetails() {
@@ -52,7 +53,10 @@ function CleanerSiteDetailsContent({ siteId }: { siteId: string }) {
                     <>
                         <div className="mb-8">
                             <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Cleaner</p>
-                            <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950">{site.name || "Unnamed site"}</h1>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h1 className="break-words text-3xl font-bold tracking-tight text-slate-950">{site.name || "Unnamed site"}</h1>
+                                <SiteNotesLink sitePath={`/cleaner/my-sites/${encodeURIComponent(siteId)}`} name={site.name} />
+                            </div>
                             <p className="mt-2 text-slate-500">Location, contact details, and your hourly pay rate.</p>
                         </div>
                         <div className="grid items-start gap-6 lg:grid-cols-3">

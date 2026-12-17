@@ -4,6 +4,7 @@ import { Building2, CalendarDays, CheckCircle2, Clock3, LoaderCircle, Mail, MapP
 import { Link, useParams } from "react-router-dom";
 import { SiteQrCodeButton } from "@/components/layout/manager/sites/SiteQrCodeButton";
 import { PageBackLink } from "@/components/layout/PageBackLink";
+import { SiteNotesLink } from "@/components/layout/SiteNotesLink";
 import { editSite, getSite, type EditSiteRequest, type SiteDetails as SiteDetailsData } from "@/lib/sites";
 import { createSchedulePathForSite } from "@/lib/scheduleNavigation";
 import { ManagerShiftsSection } from "@/components/layout/manager/shifts/ManagerShiftsSection";
@@ -153,6 +154,7 @@ export function SiteDetails() {
                             {isActive ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
                             {site.status}
                         </span>}
+                        <SiteNotesLink sitePath={`/manager/sites/${encodeURIComponent(siteId)}`} name={site.name} />
                     </div>
                     <p className="mt-2 text-slate-500">Edit the location, contact details, and hourly rate.</p>
                 </div>
