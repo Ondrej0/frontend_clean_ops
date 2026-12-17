@@ -2,11 +2,22 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Camera, CameraOff, LoaderCircle, ScanLine } from "lucide-react";
 import { scannedSiteId } from "@/lib/attendance";
 
+// Keep camera requests in order, including across a quick unmount/remount.
+let cameraTurn = Promise.resolve();
+
+async function reserveCamera(): Promise<() => void> {
+    const previous = cameraTurn;
+    let release!: () => void;
+    cameraTurn = new Promise<void>((resolve) => { release = resolve; });
+    await previous;
+    return release;
+}
+
 function cameraError(cause: unknown): string {
     if (cause instanceof DOMException) {
         if (cause.name === "NotAllowedError" || cause.name === "SecurityError") return "Camera access is blocked. Allow camera access in your browser settings, then try again.";
         if (cause.name === "NotFoundError" || cause.name === "OverconstrainedError") return "No camera was found. Open My Work on a device with a camera.";
-        if (cause.name === "NotReadableError") return "Your camera is being used by another app. Close it there, then try again.";
+        if (cause.name === "NotReadableError" || cause.name === "AbortError") return "The camera couldn't start. Close other camera apps or tabs, then restart the camera.";
     }
     return "We couldn't start your camera. Check your camera permissions and try again.";
 }
@@ -23,6 +34,8 @@ export function QrCamera({ onScan }: { onScan: (siteId: string) => void }) {
         let disposed = false;
         let stopped = false;
         let stream: MediaStream | undefined;
+        let releaseCamera: (() => void) | undefined;
+        let requestingCamera = false;
         let timer: ReturnType<typeof setTimeout>;
 
         function stop() {
@@ -30,6 +43,10 @@ export function QrCamera({ onScan }: { onScan: (siteId: string) => void }) {
             clearTimeout(timer);
             stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
             video.srcObject = null;
+            if (!requestingCamera) {
+                releaseCamera?.();
+                releaseCamera = undefined;
+            }
         }
 
         async function start() {
@@ -45,10 +62,26 @@ export function QrCamera({ onScan }: { onScan: (siteId: string) => void }) {
                 // Load the decoder only when the scanner is opened; works without BarcodeDetector.
                 const { default: jsQR } = await import("jsqr");
                 if (disposed || stopped) return;
-                stream = await navigator.mediaDevices.getUserMedia({
-                    audio: false,
-                    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                });
+                releaseCamera = await reserveCamera();
+                if (disposed || stopped) { stop(); return; }
+                requestingCamera = true;
+                try {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        });
+                    } catch (cause) {
+                        if (!(cause instanceof DOMException) || !["NotReadableError", "AbortError", "OverconstrainedError"].includes(cause.name) || disposed || stopped) throw cause;
+                        // Some drivers reject preferred modes even though the default camera works.
+                        await new Promise((resolve) => setTimeout(resolve, 300));
+                        if (disposed || stopped) return;
+                        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+                    }
+                } finally {
+                    requestingCamera = false;
+                    if (stopped) stop();
+                }
                 if (disposed || stopped) { stop(); return; }
                 video.srcObject = stream;
                 await video.play();
