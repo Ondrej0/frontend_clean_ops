@@ -24,6 +24,9 @@ export interface Shift {
     managerEditable: boolean;
     offer?: ShiftOfferState | null;
     attendanceException?: { status: "OPEN" | "RESOLVED"; message: string } | null;
+    hourlyRate?: number | null;
+    estimatedPay?: number | null;
+    provisionalRate?: boolean;
 }
 
 /** An unclaimed handover for this individual shift; it never changes its schedule rule. */
@@ -48,6 +51,7 @@ export interface ShiftsResponse {
     fromDate: string;
     toDate: string;
     shifts: Shift[];
+    earliestShiftDate?: string | null;
 }
 
 export interface ShiftDateRange {

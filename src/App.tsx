@@ -16,6 +16,7 @@ import {EditSchedule} from "@/pages/manager/editSchedule.tsx";
 import {EmployeeDetails} from "@/pages/manager/employeeDetails.tsx";
 import {SiteDetails} from "@/pages/manager/siteDetails.tsx";
 import {MyWork} from "@/pages/cleaner/myWork.tsx";
+import { CleanerDashboard } from "@/pages/cleaner/cleanerDashboard.tsx";
 import {CleanerSites} from "@/pages/cleaner/sites.tsx";
 import {CleanerSiteDetails} from "@/pages/cleaner/siteDetails.tsx";
 import {MySchedule} from "@/pages/cleaner/schedule.tsx";
@@ -92,7 +93,7 @@ function AppPages({ user }: { user: SessionUser }) {
 
                         <Route
                             path="/cleaner/dashboard"
-                            element={<h1>Cleaner - Dashboard</h1>}
+                            element={<CleanerDashboard />}
                         />
 
                         <Route
