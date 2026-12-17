@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button";
 import { getEmployeeFlags, resolveEmployeeFlag, type EmployeeFlag, type EmployeeFlagStatus } from "@/lib/employeeFlags";
 import { FlagCard } from "@/components/layout/FlagCard";
 
-export function EmployeeFlagsSection({ employeeId }: { employeeId?: string }) {
+import { londonDate, type ShiftDateRange } from "@/lib/shifts";
+
+export function EmployeeFlagsSection({ employeeId, siteId, range }: { employeeId?: string; siteId?: string; range?: ShiftDateRange }) {
+    const [allDates, setAllDates] = useState(false);
     const [status, setStatus] = useState<EmployeeFlagStatus | "">("OPEN");
     const [result, setResult] = useState<{ key: string; flags: EmployeeFlag[]; error: string } | null>(null);
     const [actionError, setActionError] = useState("");
@@ -14,16 +17,23 @@ export function EmployeeFlagsSection({ employeeId }: { employeeId?: string }) {
     const resolvingRef = useRef(false);
     const requestKey = `${employeeId ?? ""}:${status}:${attempt}`;
     const loading = result?.key !== requestKey;
-    const flags = loading ? [] : result.flags;
+    const scoped = (loading ? [] : result.flags).filter(flag => {
+        if (siteId && flag.siteId !== siteId) return false;
+        if (!range || allDates) return true;
+        const day = londonDate(flag.createdAt);
+        return day >= range.fromDate && day <= range.toDate;
+    });
+    const flags = scoped.filter(flag => !status || flag.status === status);
+    const filter = range ? undefined : status || undefined;
     const error = actionError || (loading ? "" : result.error);
 
     useEffect(() => {
         const controller = new AbortController();
-        getEmployeeFlags(status || undefined, employeeId, controller.signal)
+        getEmployeeFlags(filter, employeeId, controller.signal)
             .then((flags) => { if (!controller.signal.aborted) setResult({ key: requestKey, flags, error: "" }); })
             .catch((cause: unknown) => { if (!controller.signal.aborted) setResult({ key: requestKey, flags: [], error: cause instanceof Error ? cause.message : "Unable to load employee flags." }); });
         return () => controller.abort();
-    }, [status, employeeId, requestKey]);
+    }, [filter, employeeId, requestKey]);
 
     function refresh() {
         setActionError("");
@@ -61,6 +71,10 @@ export function EmployeeFlagsSection({ employeeId }: { employeeId?: string }) {
             </div>
         </div>
         <div className="space-y-4 p-5 sm:p-6">
+            {range && <div className="flex flex-wrap justify-between gap-2 text-sm text-slate-600">
+                {!loading && !error && <span>{scoped.length} raised · {scoped.filter(f => f.status === "OPEN").length} open · {scoped.filter(f => f.status === "RESOLVED").length} resolved</span>}
+                <label className="flex items-center gap-2"><input type="checkbox" checked={allDates} onChange={event => setAllDates(event.target.checked)} />Include all dates</label>
+            </div>}
             {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
             {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="outline" className="mt-2" disabled={!!resolving} onClick={refresh}>Try again</Button></div>}
             {loading && <p role="status" className="text-sm text-slate-500">Loading employee flags…</p>}
