@@ -1,24 +1,18 @@
-import { apiFetch } from "@/lib/session";
+import { createSite } from "@/lib/sites";
 import { useState } from "react";
 import type { ChangeEvent, SubmitEvent } from "react";
-import {config} from "@/config/config.ts";
 import { PageBackLink } from "@/components/layout/PageBackLink";
 
-interface Site {
-    name: string;
-    addressLine1: string;
-    city: string;
-    postcode: string;
-}
+const emptySite = {
+    name: "",
+    addressLine1: "",
+    city: "",
+    postcode: "",
+    hourlyRate: "",
+};
 
 export function CreateSiteForm() {
-    const [site, setSite] = useState<Site>({
-        name: "",
-        addressLine1: "",
-        city: "",
-        postcode: "",
-    });
-
+    const [site, setSite] = useState(emptySite);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const [success, setSuccess] = useState<boolean>(false);
@@ -43,40 +37,9 @@ export function CreateSiteForm() {
         setSuccess(false);
 
         try {
-            // TODO: Move the base URL into a config/environment variable.
-            const response = await apiFetch(`${config.apiBaseUrl}/api/sites`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(site),
-            });
-
-            if (!response.ok) {
-                let errorMessage = "Failed to create site.";
-
-                try {
-                    const data = await response.json();
-
-                    if (data.message) {
-                        errorMessage = data.message;
-                    }
-                } catch (jsonError) {
-                    console.error("Failed to parse error response:", jsonError);
-                }
-
-                setError(errorMessage);
-                return;
-            }
-
+            await createSite({ ...site, hourlyRate: Number(site.hourlyRate) });
             setSuccess(true);
-
-            setSite({
-                name: "",
-                addressLine1: "",
-                city: "",
-                postcode: "",
-            });
+            setSite(emptySite);
         } catch (err) {
             setError(
                 err instanceof Error
@@ -156,6 +119,23 @@ export function CreateSiteForm() {
                     required
                     disabled={loading}
                     className="w-full rounded-lg border px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
+                />
+            </div>
+
+            <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="hourlyRate">Hourly rate (£/hour)</label>
+                <input
+                    id="hourlyRate"
+                    name="hourlyRate"
+                    type="number"
+                    min="0.01"
+                    max="99999999.99"
+                    step="0.01"
+                    value={site.hourlyRate}
+                    onChange={handleChange}
+                    required
+                    disabled={loading}
+                    className="w-full rounded-lg border px-3 py-2.5 text-slate-900 focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
                 />
             </div>
             </div>

@@ -1,4 +1,4 @@
-import { apiFetch } from "./session.ts";
+import { apiFetch, sessionRequest } from "./session.ts";
 import { config } from "../config/config.ts";
 
 export interface Site {
@@ -33,24 +33,26 @@ export interface SiteDetails {
     contactPhone: string | null;
     contactEmail: string | null;
     status: string | null;
-    hourlyRate: number | null;
+    hourlyRate: number;
     createdAt: string;
     updatedAt: string;
     assignedSchedules: SiteSchedule[];
     assignedCleaners: SiteCleaner[];
 }
 
-/** The fields accepted by PUT /api/sites/{siteId}. */
-export interface EditSiteRequest {
-    siteId: string;
+export interface CreateSiteRequest {
     name: string;
     addressLine1: string;
     city: string;
     postcode: string;
+    hourlyRate: number;
+}
+
+export interface EditSiteRequest extends CreateSiteRequest {
+    siteId: string;
     contactName: string;
     contactPhone: string;
     contactEmail: string;
-    hourlyRate: number | null;
 }
 
 interface GetSitesResponse {
@@ -85,24 +87,24 @@ export async function getSite(siteId: string): Promise<SiteDetails> {
     return response.json() as Promise<SiteDetails>;
 }
 
-/** Updates the editable location and contact fields for a site. */
-export async function editSite(siteId: string, request: EditSiteRequest): Promise<void> {
-    const response = await apiFetch(`${config.apiBaseUrl}/api/sites/${encodeURIComponent(siteId)}`, {
-        method: "PUT",
+async function saveSite(path: string, method: "POST" | "PUT", request: CreateSiteRequest): Promise<void> {
+    const { hourlyRate } = request;
+    if (!Number.isFinite(hourlyRate) || hourlyRate < 0.01 || hourlyRate > 99999999.99
+        || Number(hourlyRate.toFixed(2)) !== hourlyRate) {
+        throw new Error("Enter an hourly rate from £0.01 to £99,999,999.99 with up to two decimal places.");
+    }
+
+    await sessionRequest(path, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
-    });
+    }, method === "POST" ? "Failed to create site." : "Failed to save site changes.");
+}
 
-    if (!response.ok) {
-        let message = "Failed to save site changes.";
-        try {
-            const data: unknown = await response.json();
-            if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string") {
-                message = data.message;
-            }
-        } catch {
-            // The API may return an empty or non-JSON error response.
-        }
-        throw new Error(message);
-    }
+export function createSite(request: CreateSiteRequest): Promise<void> {
+    return saveSite("/api/sites", "POST", request);
+}
+
+export function editSite(siteId: string, request: EditSiteRequest): Promise<void> {
+    return saveSite(`/api/sites/${encodeURIComponent(siteId)}`, "PUT", request);
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { config } from "../src/config/config.ts";
-import { editSite, getSite, getSites, type EditSiteRequest, type SiteDetails } from "../src/lib/sites.ts";
+import { createSite, editSite, getSite, getSites, type EditSiteRequest, type SiteDetails } from "../src/lib/sites.ts";
 
 test("manager requests stay tenant-wide and cleaner requests include the optional user ID", async (context) => {
     const requests: URL[] = [];
@@ -42,7 +42,7 @@ const details: SiteDetails = {
 };
 const edit: EditSiteRequest = {
     siteId: details.siteId, name: "New office", addressLine1: "2 High Street",
-    city: "London", postcode: "SW1A 1AA", contactName: "", contactPhone: "", contactEmail: "", hourlyRate: null,
+    city: "London", postcode: "SW1A 1AA", contactName: "", contactPhone: "", contactEmail: "", hourlyRate: 22.5,
 };
 
 test("site details encode the ID as one path segment and retain contacts and assignments", async (context) => {
@@ -58,7 +58,33 @@ test("missing site details remain an error", async (context) => {
     await assert.rejects(getSite(details.siteId), { message: "Failed to fetch site" });
 });
 
-test("site edits send location changes, cleared contacts, and nullable or zero rates", async (context) => {
+const create = {
+    name: "Office", addressLine1: "1 High Street", city: "London", postcode: "SW1A 1AA", hourlyRate: 0.01,
+};
+
+test("site creation sends the minimum hourly rate as a number", async (context) => {
+    const requests: unknown[] = [];
+    context.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        if (url.endsWith("/csrf")) return Response.json({ token: "token" });
+        assert.equal(url, `${config.apiBaseUrl}/api/sites`);
+        assert.equal(init.method, "POST");
+        requests.push(JSON.parse(init.body as string));
+        return new Response(null, { status: 201 });
+    });
+    await createSite(create);
+    assert.deepEqual(requests, [create]);
+});
+
+test("invalid hourly rates block both create and edit before any request", async (context) => {
+    const fetch = context.mock.method(globalThis, "fetch", async () => new Response(null, { status: 500 }));
+    for (const hourlyRate of [Number(""), -1, NaN, Infinity, 0.001, 12.345, 100000000]) {
+        await assert.rejects(createSite({ ...create, hourlyRate }), /hourly rate/);
+        await assert.rejects(editSite(details.siteId, { ...edit, hourlyRate }), /hourly rate/);
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("site edits send location changes, cleared contacts, and positive rates", async (context) => {
     const bodies: unknown[] = [];
     context.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
         if (url.endsWith("/csrf")) return Response.json({ token: "token" });
@@ -70,8 +96,9 @@ test("site edits send location changes, cleared contacts, and nullable or zero r
         bodies.push(JSON.parse(init.body as string));
         return new Response(null, { status: 204 });
     });
-    for (const hourlyRate of [null, 0, 22.5]) await editSite(details.siteId, { ...edit, hourlyRate });
-    assert.deepEqual(bodies, [null, 0, 22.5].map((hourlyRate) => ({ ...edit, hourlyRate })));
+    const rates = [0.01, 22.5, 99999999.99];
+    for (const hourlyRate of rates) await editSite(details.siteId, { ...edit, hourlyRate });
+    assert.deepEqual(bodies, rates.map((hourlyRate) => ({ ...edit, hourlyRate })));
 });
 
 test("site save errors preserve server messages and fall back for unusable response bodies", async (context) => {
