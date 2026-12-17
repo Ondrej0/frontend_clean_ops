@@ -5,6 +5,7 @@ import type { ScheduleRule, SchedulesBySite } from "@/lib/schedules";
 interface ScheduleSiteCardProps {
     site: SchedulesBySite;
     readOnly?: boolean;
+    assignmentAction?: (scheduleId: string) => React.ReactNode;
 }
 
 const dayOrder = [
@@ -42,7 +43,7 @@ function sortRules(rules: ScheduleRule[]) {
     );
 }
 
-export function ScheduleSiteCard({ site, readOnly = false }: ScheduleSiteCardProps) {
+export function ScheduleSiteCard({ site, readOnly = false, assignmentAction }: ScheduleSiteCardProps) {
     const location = [site.addressLine1, site.city, site.postcode]
         .filter(Boolean)
         .join(", ");
@@ -90,13 +91,13 @@ export function ScheduleSiteCard({ site, readOnly = false }: ScheduleSiteCardPro
                                             {schedule.name || "Unnamed schedule"}
                                         </h3>
                                     </div>
-                                    {!readOnly && <Link
+                                    {!readOnly && (assignmentAction ? assignmentAction(schedule.scheduleId) : <Link
                                         to={`/manager/schedules/${schedule.scheduleId}/edit`}
                                         className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 focus:outline-none focus:ring-4 focus:ring-blue-100"
                                     >
                                         <Pencil className="size-3.5" aria-hidden="true" />
                                         Edit Schedule
-                                    </Link>}
+                                    </Link>)}
                                 </div>
 
                                 {rules.length === 0 ? (

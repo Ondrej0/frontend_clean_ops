@@ -6,8 +6,9 @@ import interactionPlugin from "@fullcalendar/interaction";
 import { config } from "@/config/config.ts";
 import { getSites, type Site } from "@/lib/sites";
 import { PageBackLink } from "@/components/layout/PageBackLink";
-import { useSearchParams } from "react-router-dom";
-import { getPreselectedSiteId } from "@/lib/scheduleNavigation";
+import { assignCleaner } from "@/lib/schedules";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { getPreselectedSiteId, type ScheduleAssignment } from "@/lib/scheduleNavigation";
 
 import type {
     DateSelectArg,
@@ -29,6 +30,10 @@ interface CreateScheduleRequest {
 }
 
 export function CreateSchedule() {
+    const assignment = useLocation().state as ScheduleAssignment | null;
+    const navigate = useNavigate();
+    const [saving, setSaving] = useState(false);
+    const [created, setCreated] = useState(false);
     const [searchParams] = useSearchParams();
     const preselectedSiteId = getPreselectedSiteId(searchParams);
     const [events, setEvents] = useState<EventInput[]>([]);
@@ -52,6 +57,7 @@ export function CreateSchedule() {
         event: React.FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
+        if (saving || created) return;
 
         setError("");
         setSuccess("");
@@ -91,7 +97,7 @@ export function CreateSchedule() {
             scheduleRule: scheduleRules,
         };
 
-        console.log(request);
+        setSaving(true);
 
         await createSchedule(request);
     };
@@ -126,9 +132,23 @@ export function CreateSchedule() {
                 return;
             }
 
+            if (assignment) {
+                setCreated(true);
+                try {
+                    const { scheduleId } = await response.json();
+                    if (!scheduleId) throw new Error();
+                    await assignCleaner(scheduleId, assignment.cleanerId);
+                    navigate(`/manager/employees/${assignment.cleanerId}`, { replace: true });
+                } catch {
+                    setError("Schedule created. Assignment could not be confirmed. Check the schedules list to finish assigning this cleaner.");
+                }
+                return;
+            }
             setSuccess("Schedule created successfully.");
         } catch {
             setError("Unable to connect to the server.");
+        } finally {
+            setSaving(false);
         }
     }
 
@@ -192,7 +212,7 @@ export function CreateSchedule() {
                 <div className="mb-8">
                     <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Operations</p>
                     <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-                        Create Schedule
+                        {assignment ? `Create schedule for ${assignment.fullName}` : "Create Schedule"}
                     </h1>
                     <p className="mt-2 text-slate-500">
                         Drag across the calendar to create a shift.
@@ -260,10 +280,10 @@ export function CreateSchedule() {
                         {/* Submit */}
                         <div>
                             <button
-                                type="submit"
+                                type="submit" disabled={saving || created}
                                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100 sm:w-auto"
                             >
-                                Create schedule
+                                {saving ? "Saving…" : assignment ? "Create and assign schedule" : "Create schedule"}
                             </button>
                         </div>
                     </div>
@@ -276,6 +296,12 @@ export function CreateSchedule() {
                     )}
 
                     {/* Success message */}
+                    {created && error && (
+                        <button type="button" className="font-semibold text-blue-700 underline"
+                            onClick={() => navigate("/manager/schedules", { state: assignment, replace: true })}>
+                            Finish assignment in schedules
+                        </button>
+                    )}
                     {success && (
                         <div className="mb-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
                             {success}

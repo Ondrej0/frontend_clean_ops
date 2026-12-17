@@ -1,10 +1,30 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Plus, RefreshCw } from "lucide-react";
-import { Link } from "react-router-dom";
+import type { ScheduleAssignment } from "@/lib/scheduleNavigation";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ScheduleSiteCard } from "@/components/layout/manager/schedules/ScheduleSiteCard";
-import { getSchedulesBySites, type SchedulesBySite } from "@/lib/schedules";
+import { assignCleaner, getSchedulesBySites, type SchedulesBySite } from "@/lib/schedules";
 
 export function Schedules() {
+    const assignment = useLocation().state as ScheduleAssignment | null;
+    const navigate = useNavigate();
+    const [saving, setSaving] = useState(false);
+    const [assignmentError, setAssignmentError] = useState("");
+
+    async function handleAssign(scheduleId: string) {
+        if (!assignment || saving) return;
+        setSaving(true);
+        setAssignmentError("");
+        try {
+            await assignCleaner(scheduleId, assignment.cleanerId);
+            navigate(`/manager/employees/${assignment.cleanerId}`, { replace: true });
+        } catch (err) {
+            setAssignmentError(err instanceof Error ? err.message : "Unable to assign cleaner.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
     const [sites, setSites] = useState<SchedulesBySite[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -47,14 +67,15 @@ export function Schedules() {
                     <div>
                         <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Operations</p>
                         <h1 className="text-3xl font-bold tracking-tight text-slate-950">Schedules</h1>
-                        <p className="mt-2 text-slate-500">View the weekly cleaning schedules across your sites.</p>
+                        <p className="mt-2 text-slate-500">{assignment ? `Choose a schedule for ${assignment.fullName}.` : "View the weekly cleaning schedules across your sites."}</p>
                     </div>
-                    <Link to="/manager/schedules/create" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    <Link to="/manager/schedules/create" state={assignment} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
                         <Plus size={18} />
-                        Create schedule
+                        {assignment ? "Create and assign schedule" : "Create schedule"}
                     </Link>
                 </div>
 
+                {assignmentError && <p role="alert" className="sticky top-2 z-10 rounded-xl bg-red-50 p-4 text-red-700">{assignmentError}</p>}
                 {loading && (
                     <div aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-500 shadow-sm">
                         Loading schedules…
@@ -92,7 +113,15 @@ export function Schedules() {
                         </div>
                         <div className="grid gap-5">
                             {sites.map((site) => (
-                                <ScheduleSiteCard key={site.siteId} site={site} />
+                                <ScheduleSiteCard key={site.siteId} site={site}
+                                    assignmentAction={assignment ? (id) => assignment.assignedIds.includes(id)
+                                        ? <span className="text-sm text-slate-500">Already assigned</span>
+                                        : <button type="button" disabled={saving} onClick={() => handleAssign(id)}
+                                            className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                                            Assign {assignment.fullName}
+                                        </button>
+                                    : undefined}
+                                />
                             ))}
                         </div>
                     </>
