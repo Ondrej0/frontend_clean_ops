@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Building2, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SearchableCardGrid } from "@/components/layout/manager/SearchableCardGrid";
 import { SiteCard } from "@/components/layout/manager/sites/SiteCard";
 import { getSites, type Site } from "@/lib/sites";
 
@@ -49,9 +50,13 @@ export function ManagerSites() {
                 )}
 
                 {!loading && !error && sites.length > 0 && (
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {sites.map((site) => <SiteCard key={site.id} site={site} />)}
-                    </div>
+                    <SearchableCardGrid
+                        items={sites}
+                        label="sites"
+                        placeholder="Search by name, address, city or postcode…"
+                        searchText={site => [site.name, site.addressLine1, site.city, site.postcode].join(" ")}
+                        renderCard={(site) => <SiteCard key={site.id} site={site} />}
+                    />
                 )}
             </div>
         </main>

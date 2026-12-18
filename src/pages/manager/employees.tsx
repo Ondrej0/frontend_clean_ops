@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SearchableCardGrid } from "@/components/layout/manager/SearchableCardGrid";
 import { EmployeeCard } from "@/components/layout/manager/employee/EmployeeCard";
 import { getCleaners, type Employee } from "@/lib/employee.ts";
 
@@ -49,9 +50,13 @@ export function Employees() {
                 )}
 
                 {!loading && !error && employees.length > 0 && (
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {employees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
-                    </div>
+                    <SearchableCardGrid
+                        items={employees}
+                        label="employees"
+                        placeholder="Search by name, email or phone…"
+                        searchText={employee => [employee.firstName, employee.lastName, employee.email, employee.phone].join(" ")}
+                        renderCard={(employee) => <EmployeeCard key={employee.id} employee={employee} />}
+                    />
                 )}
             </div>
         </main>
