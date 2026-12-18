@@ -10,7 +10,7 @@ export interface CleanerProfileFields {
     address: string;
 }
 
-export function getProfileFields(cleaner: Cleaner): CleanerProfileFields {
+export function getProfileFields(cleaner: Pick<Cleaner, keyof CleanerProfileFields>): CleanerProfileFields {
     return {
         firstName: cleaner.firstName ?? "",
         lastName: cleaner.lastName ?? "",

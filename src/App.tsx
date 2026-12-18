@@ -21,7 +21,7 @@ import { CleanerDashboard } from "@/pages/cleaner/cleanerDashboard.tsx";
 import {CleanerSites} from "@/pages/cleaner/sites.tsx";
 import {CleanerSiteDetails} from "@/pages/cleaner/siteDetails.tsx";
 import {MySchedule} from "@/pages/cleaner/schedule.tsx";
-import {CleanerProfile} from "@/pages/cleaner/profile.tsx";
+import {Profile} from "@/pages/Profile.tsx";
 import { Opportunities } from "@/pages/cleaner/opportunities.tsx";
 import { SiteNotes } from "@/pages/siteNotes";
 
@@ -35,6 +35,7 @@ function AppPages({ user }: { user: SessionUser }) {
 
                 <div className="app-content bg-slate-50">
                     <Routes>
+                        <Route path="/manager/profile" element={<Profile role="MANAGER" />} />
                         <Route path="/cleaner/my-work" element={<MyWork />} />
                         <Route path="/cleaner/my-sites" element={<CleanerSites />} />
                         <Route path="/cleaner/my-sites/:siteId" element={<CleanerSiteDetails />} />
@@ -122,7 +123,7 @@ function AppPages({ user }: { user: SessionUser }) {
 
                         <Route
                             path="/cleaner/profile"
-                            element={<CleanerProfile />}
+                            element={<Profile role="CLEANER" />}
                         />
                     <Route path="*" element={<Navigate to={homeForRole(user.role)} replace />} /></Routes>
                 </div>

@@ -32,6 +32,8 @@ The browser carries a session cookie. The backend uses that session to identify 
 | Schedule/site creation, editing and assignment | Denied | Allowed within the tenant |
 | Employee list | Denied | Employees in the tenant |
 | Employee details and edits | Own account; personal fields only | Employees in the tenant |
+| Profile and password | Own account only | Own account only |
+| Business details | Denied | Read and edit own tenant's company, contact and address fields |
 | Clock in/out | Own shift, valid scanned site and clocking window | Denied |
 | Report overlaps | Own shifts | Denied |
 | View/resolve employee flags | Own flag history; no resolution | Tenant flags and resolution |
@@ -42,6 +44,12 @@ Shift and schedule reads use `/api/shifts` and `/api/schedules/by-site`. Manager
 Managers can create one-off shifts with `POST /api/shifts`, adjust a future unstarted occurrence with `PUT /api/shifts/{shiftId}`, and remove one with `DELETE /api/shifts/{shiftId}`. These operations are tenant-scoped and never update a schedule or schedule rule. Schedule-generated occurrences retain provenance so a one-off override or removal is not recreated by ordinary regeneration.
 
 The frontend no longer submits a tenant ID with business requests. Cleaner list requests also omit their own user ID. Manager filters still send an employee ID because it identifies the requested resource, not the signed-in actor. Legacy backend tenant/user fields remain optional for compatibility, but supplied values must satisfy the same ownership checks and cannot override the session.
+
+## Profile changes
+
+The manager Profile page uses `GET` and `PUT /api/profile` for personal details and `GET` and `PUT /api/profile/business` for business details. The cleaner page keeps its existing employee lookup and save flow, including assigned sites and schedules. Both pages use `PUT /api/profile/password` with the current and new password. The server checks the current BCrypt hash and requires a different password of at least 12 characters and at most 72 UTF-8 bytes. Changing a password leaves existing sessions active.
+
+The profile endpoints infer the employee and company from the session. Profile forms exclude database IDs, role, pay and subscription settings. Editing a personal email changes the sign-in email. Editing the company contact email only changes the business record.
 
 ## Local development and deployment
 

@@ -7,6 +7,7 @@ import {
     Building2,
     CalendarDays,
     FileText,
+    User,
 } from "lucide-react"
 
 
@@ -35,6 +36,11 @@ const items = [
         title: "Payroll",
         url: "/manager/payroll",
         icon: FileText,
+    },
+    {
+        title: "Profile",
+        url: "/manager/profile",
+        icon: User,
     },
 ]
 
