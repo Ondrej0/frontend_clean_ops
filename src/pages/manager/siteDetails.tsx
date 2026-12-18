@@ -160,6 +160,10 @@ export function SiteDetails() {
                             {site.status}
                         </span>}
                         <SiteNotesLink sitePath={`/manager/sites/${encodeURIComponent(siteId)}`} name={site.name} />
+                        <Link to={`/manager/sites/${encodeURIComponent(siteId)}/attendance`}
+                            className="ml-auto inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:ring-4 focus:ring-blue-100">
+                            <Clock3 size={16}/>View attendance
+                        </Link>
                     </div>
                     <p className="mt-2 text-slate-500">Edit the location, contact details, and hourly rate.</p>
                 </div>

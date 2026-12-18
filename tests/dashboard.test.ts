@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dashboardRange, dashboardRows, loadPeriod, rowsForSite, totals } from "../src/lib/dashboard.ts";
+import { dashboardRange, dashboardRows, employeeAttendancePath, employeeGroups, loadPeriod, rowsForSite, totals } from "../src/lib/dashboard.ts";
 import type { Shift } from "../src/lib/shifts.ts";
 
 test("Monday weeks and leap months use inclusive dates across boundaries", () => {
@@ -15,6 +15,29 @@ const shift = {
     status: "COMPLETED", hourlyRate: 12, estimatedPay: 30,
 } as Shift;
 const rows = (...shifts: Shift[]) => dashboardRows(shifts, "2026-06-02", "2026-06-02", Date.parse("2026-06-03"));
+
+test("site breakdown keeps same-name employees separate and groups their shifts by ID", () => {
+    const employee = { id: "one", firstName: "Alex", lastName: "Smith" };
+    const groups = employeeGroups(rows(
+        { ...shift, employee },
+        { ...shift, employee, actualStart: null, actualEnd: null, status: "NO_SHOW" },
+        { ...shift, employee: { ...employee, id: "two" }, actualStart: shift.scheduledStart },
+        { ...shift, employee, status: "CANCELLED" },
+    ));
+    assert.equal(groups.size, 2);
+    const first = totals(groups.get("one")!);
+    assert.equal(first.attendance, 50);
+    assert.equal(first.late, 1);
+    assert.equal(first.missed, 1);
+    assert.equal(first.variance, -3.5);
+    assert.equal(totals(groups.get("two")!).variance, 0);
+});
+
+test("employee drill-down preserves the site and exact period even across a year boundary", () => {
+    const link = new URL(employeeAttendancePath("a/b", "site & office", "week", "2025-12-29"), "https://example.org");
+    assert.equal(link.pathname, "/manager/employees/a%2Fb/attendance");
+    assert.deepEqual(Object.fromEntries(link.searchParams), { siteId: "site & office", period: "week", date: "2025-12-29" });
+});
 
 test("London start date determines inclusion and cancelled shifts are excluded", () => {
     const summary = totals(rows(shift, { ...shift, status: "CANCELLED" },

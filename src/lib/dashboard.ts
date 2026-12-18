@@ -37,6 +37,22 @@ export function dashboardRows(shifts: Shift[], from: string, to: string, now: nu
 
 export type Rows = ReturnType<typeof dashboardRows>;
 
+export function employeeGroups(rows: Rows) {
+    const groups = new Map<string, Rows>();
+    for (const row of rows) {
+        const id = row.shift.employee.id;
+        const group = groups.get(id);
+        if (group) group.push(row);
+        else groups.set(id, [row]);
+    }
+    return groups;
+}
+
+export function employeeAttendancePath(employeeId: string, siteId: string, period: "week" | "month", date: string) {
+    const query = new URLSearchParams({ siteId, period, date });
+    return `/manager/employees/${encodeURIComponent(employeeId)}/attendance?${query}`;
+}
+
 // The shifts API accepts one filter. Employee results cover all their sites.
 export async function loadPeriod(sites: { id: string }[], range: ShiftDateRange, signal: AbortSignal, employeeId: string) {
     if (employeeId) return (await getShifts(signal, range, { userId: employeeId })).shifts;
