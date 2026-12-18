@@ -14,6 +14,7 @@ import {CreateSitePage} from "@/pages/manager/createSite.tsx";
 import {CreateSchedule} from "@/pages/manager/createSchedule.tsx";
 import {EditSchedule} from "@/pages/manager/editSchedule.tsx";
 import {EmployeeDetails} from "@/pages/manager/employeeDetails.tsx";
+import {EmployeeAttendance} from "@/pages/manager/employeeAttendance.tsx";
 import {SiteDetails} from "@/pages/manager/siteDetails.tsx";
 import {MyWork} from "@/pages/cleaner/myWork.tsx";
 import { CleanerDashboard } from "@/pages/cleaner/cleanerDashboard.tsx";
@@ -56,6 +57,10 @@ function AppPages({ user }: { user: SessionUser }) {
                             element={<CreateEmployee/>}
                         />
 
+                        <Route
+                            path="/manager/employees/:cleanerId/attendance"
+                            element={<EmployeeAttendance />}
+                        />
                         <Route
                             path="/manager/employees/:cleanerId"
                             element={<EmployeeDetails />}

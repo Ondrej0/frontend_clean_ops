@@ -171,6 +171,7 @@ export function EmployeeDetails() {
                             {cleaner.active ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
                             {cleaner.active ? "Active" : "Inactive"}
                         </span>
+                        <Link to={`/manager/employees/${cleaner.id}/attendance`} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">View attendance</Link>
                     </div>
                     <p className="mt-2 text-slate-500">Edit the employee's contact details, role, and pay rate.</p>
                 </div>

@@ -1,4 +1,4 @@
-import { londonDate, type Shift } from "./shifts.ts";
+import { getShifts, londonDate, type Shift, type ShiftDateRange } from "./shifts.ts";
 import { calendarWeek, moveCalendarWeek } from "./shiftCalendar.ts";
 import { monthRange } from "./workSummary.ts";
 
@@ -37,27 +37,61 @@ export function dashboardRows(shifts: Shift[], from: string, to: string, now: nu
 
 export type Rows = ReturnType<typeof dashboardRows>;
 
+// The shifts API accepts one filter. Employee results cover all their sites.
+export async function loadPeriod(sites: { id: string }[], range: ShiftDateRange, signal: AbortSignal, employeeId: string) {
+    if (employeeId) return (await getShifts(signal, range, { userId: employeeId })).shifts;
+    const shifts: Shift[] = [];
+    const queue = sites.values();
+    async function worker() {
+        for (const site of queue) {
+            signal.throwIfAborted();
+            const data = await getShifts(signal, range, { siteId: site.id });
+            shifts.push(...data.shifts);
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, sites.length) }, worker));
+    return shifts;
+}
+
+export function rowsForSite(rows: Rows, siteId: string) {
+    return siteId ? rows.filter(row => row.shift.site.id === siteId) : rows;
+}
+
 export function totals(rows: Rows) {
     let planned = 0, worked = 0, completed = 0, active = 0, missed = 0, late = 0, problems = 0;
+    let scheduledToDate = 0, earlyDepartures = 0, lateClockOuts = 0, missingClockOuts = 0, corrections = 0;
     let pennies = 0, missing = 0, pending = 0;
     for (const { shift: s, problem } of rows) {
-        planned += Date.parse(s.scheduledEnd) - Date.parse(s.scheduledStart);
+        const duration = Math.max(0, Date.parse(s.scheduledEnd) - Date.parse(s.scheduledStart));
+        planned += duration;
         if (problem) problems++;
-        if (s.status === "NO_SHOW") missed++;
+        if (s.requiresManagerCorrection) corrections++;
+        if (s.status === "IN_PROGRESS" && !s.actualEnd) missingClockOuts++;
         if (s.status === "IN_PROGRESS") active++;
         if (s.actualStart && Date.parse(s.actualStart) > Date.parse(s.scheduledStart)) late++;
+        if (s.actualEnd && Date.parse(s.actualEnd) < Date.parse(s.scheduledEnd)) earlyDepartures++;
+        if (s.actualEnd && Date.parse(s.actualEnd) > Date.parse(s.scheduledEnd)) lateClockOuts++;
+        // Only settled outcomes contribute to variance. A no-show contributes zero worked time.
+        const underReview = s.requiresManagerCorrection || s.attendanceException?.status === "OPEN";
+        if (s.status === "NO_SHOW") {
+            missed++;
+            if (!underReview) scheduledToDate += duration;
+        }
         if (s.status !== "COMPLETED") continue;
         completed++;
-        if (!s.actualStart || !s.actualEnd || s.requiresManagerCorrection || s.attendanceException?.status === "OPEN") {
+        if (!s.actualStart || !s.actualEnd || underReview) {
             pending++;
             continue;
         }
+        scheduledToDate += duration;
         worked += Math.max(0, Date.parse(s.actualEnd) - Date.parse(s.actualStart));
         if (s.estimatedPay == null || s.hourlyRate == null) missing++;
         else pennies += Math.round(s.estimatedPay * 100);
     }
     const attended = active + completed;
     const attendance = attended + missed ? 100 * attended / (attended + missed) : null;
-    return { planned: planned / 3600000, worked: worked / 3600000, completed, active, missed, late,
+    return { planned: planned / 3600000, worked: worked / 3600000, scheduledToDate: scheduledToDate / 3600000,
+        variance: scheduledToDate ? (worked - scheduledToDate) / 3600000 : null,
+        completed, active, missed, late, earlyDepartures, lateClockOuts, missingClockOuts, corrections,
         problems, attendance, missing, pending, pay: pennies / 100 };
 }
