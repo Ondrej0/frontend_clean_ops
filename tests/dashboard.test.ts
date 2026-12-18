@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dashboardRange, dashboardRows, employeeAttendancePath, employeeGroups, loadPeriod, rowsForSite, totals } from "../src/lib/dashboard.ts";
+import { comparisonRange, continuingShifts, dashboardRange, dashboardRows, dashboardSelection, employeeAttendancePath, employeeGroups, loadPeriod, rowsForSite, siteAttendancePath, totals } from "../src/lib/dashboard.ts";
+import { matchesFlagSite, type EmployeeFlag } from "../src/lib/employeeFlags.ts";
 import type { Shift } from "../src/lib/shifts.ts";
 
 test("Monday weeks and leap months use inclusive dates across boundaries", () => {
@@ -15,6 +16,81 @@ const shift = {
     status: "COMPLETED", hourlyRate: 12, estimatedPay: 30,
 } as Shift;
 const rows = (...shifts: Shift[]) => dashboardRows(shifts, "2026-06-02", "2026-06-02", Date.parse("2026-06-03"));
+
+test("only overdue clock-outs are missing, and the server deadline is inclusive", () => {
+    const active: Shift = { ...shift, status: "IN_PROGRESS", actualEnd: null, clockOutDeadline: "2026-06-02T04:30:00Z" };
+    const at = (delta: number) => dashboardRows([active], "2026-06-02", "2026-06-02", Date.parse(active.clockOutDeadline!) + delta);
+    assert.equal(totals(at(0)).missingClockOuts, 0);
+    assert.equal(totals(at(0)).problems, 0);
+    assert.equal(totals(at(1)).missingClockOuts, 1);
+    assert.equal(at(1)[0].problem, "Missing clock-out");
+    const review = totals(rows({ ...active, requiresManagerCorrection: true }));
+    assert.equal(review.missingClockOuts, 1);
+    assert.equal(review.corrections, 1);
+    assert.equal(review.problems, 1);
+});
+
+test("overnight work stays visible without double counting shifts after midnight in London", () => {
+    const prior: Shift = { ...shift, scheduledStart: "2026-06-01T22:00:00Z", status: "IN_PROGRESS", actualEnd: null };
+    const data = [prior, { ...prior, status: "COMPLETED" as const }, shift];
+    assert.deepEqual(continuingShifts(data, "2026-06-02", Date.parse("2026-06-02")).map(r => r.shift), [prior]);
+    assert.equal(rows(...data).length, 1);
+});
+
+test("expired clock-in windows are distinct from confirmed absences", () => {
+    const waiting = rows({ ...shift, status: "SCHEDULED", actualStart: null, actualEnd: null, clockInDeadline: "2026-06-02T04:00:00Z" });
+    assert.equal(waiting[0].problem, "Clock-in window closed");
+    assert.equal(totals(waiting).missed, 0);
+    assert.equal(totals(waiting).attendance, null);
+});
+
+test("an open flag can match a site by either shift, with an explicit site taking precedence", () => {
+    const flag = { firstShiftId: "a", secondShiftId: "b", siteId: null } as EmployeeFlag;
+    for (const id of ["a", "b"]) assert.equal(matchesFlagSite(flag, "office", new Set([id])), true);
+    assert.equal(matchesFlagSite(flag, "office", new Set(["c"])), false);
+    assert.equal(matchesFlagSite({ ...flag, siteId: "other" }, "office", new Set(["b"])), false);
+    assert.equal(matchesFlagSite(flag, ""), true);
+});
+
+test("invalid attendance and provisional rates cannot inflate confirmed pay", () => {
+    const result = totals(rows({ ...shift, provisionalRate: true }, { ...shift, actualEnd: shift.actualStart },
+        { ...shift, actualEnd: shift.scheduledStart }, { ...shift, actualStart: null }));
+    assert.equal(result.missing, 1);
+    assert.equal(result.pending, 3);
+    assert.equal(result.problems, 3);
+    assert.equal(result.worked, 2.5);
+    assert.equal(result.pay, 0);
+});
+
+test("payroll uses elapsed seconds over clock changes and flags ambiguous attendance", () => {
+    function summary(start: string, end: string) {
+        return totals(dashboardRows([{ ...shift, scheduledStart: start, actualStart: start, actualEnd: end, scheduledEnd: end,
+            estimatedPay: 36 }], "2026-01-01", "2026-12-31", 0));
+    }
+    assert.equal(summary("2026-03-29T00:00:00Z", "2026-03-29T03:00:00+01:00").pay, 24);
+    assert.equal(summary("2026-10-25T00:00:00+01:00", "2026-10-25T03:00:00Z").pay, 48);
+    assert.equal(summary("2026-10-25T01:00:00+01:00", "2026-10-25T03:00:00Z").pending, 1);
+});
+
+test("period comparisons clip to the previous month and future dates have no baseline", () => {
+    const range = dashboardRange("2024-03-31", "month", 0);
+    assert.deepEqual(comparisonRange(range, "month", "2024-03-31"), { fromDate: "2024-02-01", toDate: "2024-02-29" });
+    assert.equal(comparisonRange(range, "month", "2024-03-05")?.toDate, "2024-02-05");
+    assert.equal(comparisonRange(range, "month", "2024-02-01"), undefined);
+    assert.equal(comparisonRange(range, "month", "2024-04-01")?.toDate, "2024-02-29");
+});
+
+test("restored selections keep dates across years and ignore invalid query dates", () => {
+    const params = new URLSearchParams("period=week&date=2026-01-01");
+    assert.equal(dashboardSelection(params, "2026-06-01").range.fromDate, "2025-12-29");
+    params.set("date", "2026-02-30");
+    assert.equal(dashboardSelection(params, "2026-06-01").anchor, "2026-06-01");
+    const path = siteAttendancePath("site/a", "user & one", "week", "2025-12-29");
+    const url = new URL(path, "https://example.org");
+    assert.equal(url.pathname, "/manager/sites/site%2Fa/attendance");
+    assert.equal(url.searchParams.get("employeeId"), "user & one");
+    assert.equal(url.searchParams.get("date"), "2025-12-29");
+});
 
 test("site breakdown keeps same-name employees separate and groups their shifts by ID", () => {
     const employee = { id: "one", firstName: "Alex", lastName: "Smith" };

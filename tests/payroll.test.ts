@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { columnError, incompatible, preset, previousMonth, reorder, requestError } from "../src/lib/payrollConfiguration.ts";
+import { columnError, incompatible, initialPayrollRequest, preset, previousMonth, reorder, requestError } from "../src/lib/payrollConfiguration.ts";
 import { deleteTemplate, downloadPayroll, loadTemplate, previewPayroll, saveTemplate, type Options } from "../src/lib/payroll.ts";
 
 const options: Options = {
@@ -13,6 +13,19 @@ const options: Options = {
 };
 const configuration = preset(options, "Employee hours");
 const request = { fromDate: "2026-01-01", toDate: "2026-01-31", configuration };
+
+test("dashboard payroll links retain filters, dates and pay while direct visits keep defaults", () => {
+    const link = new URLSearchParams("fromDate=2026-01-01&toDate=2026-01-31&siteId=s&employeeId=e");
+    const report = initialPayrollRequest({ ...options, fields: [...options.fields, {
+        field: "ESTIMATED_PAY", defaultHeader: "Estimated pay", type: "DECIMAL", supportedGroupings: ["EMPLOYEE"],
+    }] }, link);
+    assert.equal(report.fromDate, request.fromDate);
+    assert.equal(report.toDate, request.toDate);
+    assert.deepEqual(report.configuration.siteIds, ["s"]);
+    assert.deepEqual(report.configuration.employeeIds, ["e"]);
+    assert.equal(report.configuration.columns.at(-1)?.field, "ESTIMATED_PAY");
+    assert.deepEqual(initialPayrollRequest(options, new URLSearchParams()), { ...previousMonth(), configuration });
+});
 
 test("previous complete London month handles leap day, year boundaries and BST", () => {
     assert.deepEqual(previousMonth(new Date("2024-03-02T00:00:00Z")), { fromDate: "2024-02-01", toDate: "2024-02-29" });

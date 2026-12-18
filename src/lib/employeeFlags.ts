@@ -20,6 +20,13 @@ export interface EmployeeFlag {
 }
 export interface OverlapReportResult { detected: number; created: number; alreadyReported: number }
 
+// Attendance exceptions and overlaps can have shift references but no site ID.
+export function matchesFlagSite(flag: EmployeeFlag, siteId?: string, siteShiftIds?: Set<string>) {
+    if (!siteId) return true;
+    if (flag.siteId) return flag.siteId === siteId;
+    return [flag.firstShiftId, flag.secondShiftId].some(id => id && siteShiftIds?.has(id));
+}
+
 export type SiteEntryKind = "note" | "issue";
 export type NoteTarget = { siteId: string } | { shiftId: string };
 

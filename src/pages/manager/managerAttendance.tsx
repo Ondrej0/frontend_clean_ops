@@ -4,12 +4,11 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getCleaner } from "@/lib/employee";
 import { getSite, getSites } from "@/lib/sites";
 import { HoursSummary, HoursVariance } from "@/components/layout/manager/HoursSummary";
-import { dashboardRange, dashboardRows, employeeAttendancePath, employeeGroups, rowsForSite, totals, type Rows } from "@/lib/dashboard";
+import { dashboardRange, dashboardRows, employeeAttendancePath, employeeGroups, formatHours as hours, rowsForSite, totals, type Rows } from "@/lib/dashboard";
 import { formatShiftDate, formatShiftTime, getShifts, londonDate, type Shift } from "@/lib/shifts";
 
 const panel = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const control = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium";
-const hours = (value: number) => `${Number(value.toFixed(1))}h`;
 const percent = (value: number | null) => value == null ? "—" : `${Number(value.toFixed(1))}%`;
 
 

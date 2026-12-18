@@ -1,7 +1,6 @@
-import type { totals } from "@/lib/dashboard";
+import { formatHours as hours, type totals } from "@/lib/dashboard";
 
 type Hours = Pick<ReturnType<typeof totals>, "planned" | "scheduledToDate" | "worked" | "variance">;
-const hours = (value: number) => Number(value.toFixed(1)) + "h";
 
 export function HoursVariance({ value }: { value: number | null }) {
     if (value === null) return <span title="No completed shifts or confirmed no-shows yet">—</span>;

@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PayrollReportSettings } from "@/components/layout/manager/payroll/PayrollReportSettings";
 import { PayrollTemplateMenu } from "@/components/layout/manager/payroll/PayrollTemplateMenu";
 import { PayrollPreview } from "@/components/layout/manager/payroll/PayrollPreview";
 import { getPayrollOptions, getTemplates, previewPayroll, type Entry, type Options, type Preview, type ReportRequest } from "@/lib/payroll";
-import { previousMonth, preset, requestError } from "@/lib/payrollConfiguration";
+import { initialPayrollRequest, preset, requestError } from "@/lib/payrollConfiguration";
 
 function ReportBuilder({ options, entries }: { options: Options; entries: Entry[] }) {
-    const [request, setRequest] = useState<ReportRequest>(() => ({
-        ...previousMonth(), configuration: preset(options, "Employee hours"),
-    }));
+    const [params] = useSearchParams();
+    const [request, setRequest] = useState<ReportRequest>(() => initialPayrollRequest(options, params));
     const [preview, setPreview] = useState<Preview>();
     const [error, setError] = useState("");
     const invalid = requestError(request, options);

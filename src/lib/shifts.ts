@@ -180,18 +180,20 @@ export function canOfferShift(shift: Shift, now: number): boolean {
 }
 
 const timezone = "Europe/London";
+const londonDay = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const londonTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false,
+});
 export function londonDate(value: string | number): string {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
-    }).formatToParts(new Date(value));
+    const parts = londonDay.formatToParts(new Date(value));
     const part = (type: string) => parts.find((item) => item.type === type)!.value;
     return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 export function formatShiftTime(value: string): string {
-    return new Intl.DateTimeFormat("en-GB", {
-        timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false,
-    }).format(new Date(value));
+    return londonTime.format(new Date(value));
 }
 
 export function formatShiftDate(value: string): string {

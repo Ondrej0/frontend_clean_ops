@@ -12,6 +12,19 @@ export function previousMonth(now = new Date()) {
     return { fromDate: iso(month - 2, 1), toDate: iso(month - 1, 0) };
 }
 
+export function initialPayrollRequest(options: Options, params: URLSearchParams): ReportRequest {
+    const configuration = preset(options, "Employee hours");
+    const fromDate = params.get("fromDate"), toDate = params.get("toDate");
+    if (!fromDate || !toDate) return { ...previousMonth(), configuration };
+    const site = params.get("siteId"), employee = params.get("employeeId");
+    if (site) configuration.siteIds = [site];
+    if (employee) configuration.employeeIds = [employee];
+    const pay = options.fields.find(field => field.field === "ESTIMATED_PAY");
+    if (pay?.supportedGroupings.includes(configuration.grouping))
+        configuration.columns.push({ field: pay.field, header: pay.defaultHeader });
+    return { fromDate, toDate, configuration };
+}
+
 export function columnsFor(options: Options, ids: string[]): Column[] {
     return ids.map(field => ({ field, header: options.fields.find(f => f.field === field)!.defaultHeader }));
 }
